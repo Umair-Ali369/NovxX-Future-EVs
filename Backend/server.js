@@ -1,16 +1,22 @@
 require("dotenv").config();
+const validateEnv = require('./Config/validateEnv')
 const express = require("express");
 const ConnectDB = require("./Config/db");
 const cors = require("cors");
+const applySecurity = require("./MIddlewares/security")
 
-const userRoutes = require("./Routes/userRoutes")
+const userRoutes = require("./Routes/userRoutes");
+const resetRoutes = require("./Routes/passwordResetRoutes");
+const accountRoutes = require("./Routes/accountRoutes")
 
-
-
+validateEnv();
 ConnectDB();
 const app = express();
-app.use(express.json())
+
+app.use(express.json());
 app.use(cors());
+applySecurity(app)
+
 
 // Dummy data
 const stations = [
@@ -76,7 +82,8 @@ app.get("/stations", (req, res) => {
 });
 
 app.use("/ev/api", userRoutes);
-
+app.use("/ev/api", resetRoutes);
+app.use("/ev/api", accountRoutes)
 
 const PORT = process.env.PORT || 9000;
 

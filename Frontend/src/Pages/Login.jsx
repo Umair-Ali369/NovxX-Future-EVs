@@ -26,7 +26,7 @@ const Login = () => {
       setError("Please fill in all fields.");
       return;
     }
-  
+
     setLoading(true);
     setError("");
     try {
@@ -39,7 +39,7 @@ const Login = () => {
       setLoading(false);
     }
   };
-  
+
   return (
     <section className="min-h-screen pb-10 pt-16 lg:pt-32 bg-[#091413] flex items-center justify-center px-4">
       <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-[#44ACFF]/5 rounded-full blur-3xl pointer-events-none" />
@@ -127,12 +127,18 @@ const Login = () => {
           </form>
 
           {/* Back to home */}
-          <p className="text-center mt-6">
+          <p className="flex justify-between gap-4 mt-6">
             <Link
               to="/"
               className="text-gray-600 text-sm hover:text-gray-400 transition-colors"
             >
               ← Back to home
+            </Link>
+            <Link
+              to="/forgot-password"
+              className="text-xs text-[#44ACFF] hover:underline self-end"
+            >
+              Forgot password?
             </Link>
           </p>
         </div>

@@ -36,7 +36,7 @@ exports.registerUser = async (req, res) => {
     });
   } catch (err) {
     console.log("REGISTER ERROR:", err);
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: "Registration failed. Please try again." });
   }
 };
 

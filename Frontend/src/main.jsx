@@ -6,17 +6,20 @@ import { BrowserRouter } from "react-router-dom";
 import { CalculatorProvider } from "./context/CalculatorContext.jsx";
 import { DashboardProvider } from "./context/DashboardContext.jsx";
 import { AIProvider } from "./context/AIContext.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx"
 
 createRoot(document.getElementById("root")).render(
-    <BrowserRouter>
-      <AuthProvider>
-        <DashboardProvider>
-          <CalculatorProvider>
-            <AIProvider>
+  <BrowserRouter>
+    <AuthProvider>
+      <DashboardProvider>
+        <CalculatorProvider>
+          <AIProvider>
+            <ErrorBoundary>
               <App />
-            </AIProvider>
-          </CalculatorProvider>
-        </DashboardProvider>
-      </AuthProvider>
-    </BrowserRouter>
+            </ErrorBoundary>
+          </AIProvider>
+        </CalculatorProvider>
+      </DashboardProvider>
+    </AuthProvider>
+  </BrowserRouter>,
 );

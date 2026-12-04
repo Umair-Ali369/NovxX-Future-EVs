@@ -3,22 +3,29 @@ import Navbar from "./components/Navbar";
 const Features = lazy(() => import("./Pages/Features"));
 import Footer from "./components/Footer";
 import { Routes, Route, useLocation } from "react-router-dom";
-import { Toaster  } from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
 const Home = lazy(() => import("./Pages/Home"));
 const About = lazy(() => import("./Pages/About"));
 const Calculator = lazy(() => import("./Pages/Calculator"));
 const Stations = lazy(() => import("./Pages/Stations"));
 const Register = lazy(() => import("./Pages/Register"));
 const Login = lazy(() => import("./Pages/Login"));
-const Learn = lazy(() => import("./Pages/Learn"))
+const Learn = lazy(() => import("./Pages/Learn"));
 const Dashboard = lazy(() => import("./Pages/Dashboard"));
 import ProtectedRoute from "./Api/ProtectRoute";
 const Profile = lazy(() => import("./Pages/Profile"));
 const VehicleSetup = lazy(() => import("./Pages/VehicleSetup"));
 const ConceptVehicle = lazy(() => import("./Pages/ConceptVehicle"));
-const Story = lazy(() => import("./Pages/Story"))
+const Story = lazy(() => import("./Pages/Story"));
+const ForgotPassword = lazy(() => import("./Pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./Pages/ResetPassword"));
+const NotFound = lazy(() => import("./Pages/NotFound"));
+const Ecosystem = lazy(() => import("./Pages/Ecosystem"));
+const Terms = lazy(() => import("./Pages/Terms"));
+const Privacy = lazy(() => import("./Pages/Privacy"));
+const Contact = lazy(() => import("./Pages/Contact"));
+const AccountSetting = lazy(() => import("./Pages/AccountSetting"));
 import ScrollToTop from "./components/ScrollToTop";
-import Ecosystem from "./Pages/ecosystem";
 
 const App = () => {
   const location = useLocation();
@@ -60,8 +67,22 @@ const App = () => {
             <Route path="/features" element={<Features />} />
             <Route path="/concept" element={<ConceptVehicle />} />
             <Route path="/learn" element={<Learn />} />
-            <Route path="/ecosystem" element={<Ecosystem/>} />
+            <Route path="/ecosystem" element={<Ecosystem />} />
             <Route path="/story" element={<Story />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route
+              path="/account"
+              element={
+                <ProtectedRoute>
+                  <AccountSetting />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
 
             <Route
               path="/calculator"

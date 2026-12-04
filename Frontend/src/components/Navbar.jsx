@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { IoMenu, IoClose } from "react-icons/io5";
 import { useAuth } from "../context/AuthContext";
@@ -116,6 +116,7 @@ const Navbar = () => {
           className="text-gray-300 hover:text-white transition-colors"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle menu"
+          aria-expanded={isOpen}
         >
           {isOpen ? <IoClose size={26} /> : <IoMenu size={26} />}
         </button>
@@ -133,8 +134,10 @@ const Navbar = () => {
               { to: "/", label: "Home" },
               { to: "/features", label: "Features" },
               { to: "/learn", label: "Learn EV" },
+              { to: "/ecosystem", label: "Ecosystem" },
               { to: "/concept", label: "Concept" },
               { to: "/about", label: "About" },
+              { to: "/story", label: "Story" },
             ].map(({ to, label }) => (
               <Link
                 key={to}
@@ -150,7 +153,6 @@ const Navbar = () => {
             ))}
 
             {!user ? (
-              // Fixed: added flex flex-col gap-3 — buttons had no gap
               <div className="flex flex-col gap-3 mt-4">
                 <Link
                   to="/register"
@@ -173,7 +175,8 @@ const Navbar = () => {
                 {[
                   { to: "/calculator", label: "Calculator" },
                   { to: "/dashboard", label: "Dashboard" },
-                  { to: "/profile", label: "Profile" }, // Fixed: was lable typo
+                  { to: "/profile", label: "Profile" },
+                  { to: "/account", label: "Account" },
                 ].map(({ to, label }) => (
                   <Link
                     key={to}

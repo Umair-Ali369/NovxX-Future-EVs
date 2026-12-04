@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import toast from "react-hot-toast"
 
 const Register = () => {
   const { register } = useAuth();
@@ -37,12 +38,9 @@ const Register = () => {
     try {
       await register(form);
       setForm({ name: "", email: "", password: "" });
-      navigate("/login");
+      navigate("/vehicle-setup");
     } catch (error) {
-      setError(
-        error?.response?.data?.message ||
-          "Registration failed. Please try again",
-      );
+      toast.error(error.response?.data?.message || "Registration failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -134,15 +132,27 @@ const Register = () => {
               )}
             </button>
 
+            <p className="text-gray-500 text-xs text-center leading-relaxed">
+              By signing up you agree to the{" "}
+              <Link to="/terms" className="text-blue-400 hover:underline">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link to="/privacy" className="text-blue-400 hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+
             <p className="text-gray-400 text-sm text-center">
-            Already have an account?{" "}
-            <span
-              onClick={() => navigate("/login")}
-              className="text-blue-400 cursor-pointer hover:underline"
-            >
-              Login
-            </span>
-          </p>
+              Already have an account?{" "}
+              <span
+                onClick={() => navigate("/login")}
+                className="text-blue-400 cursor-pointer hover:underline"
+              >
+                Login
+              </span>
+            </p>
           </form>
         </div>
       </div>

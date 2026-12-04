@@ -83,6 +83,12 @@ const Footer = () => {
             >
               Get Started
             </Link>
+            <Link
+            to="/contact"
+            className="text-gray-400 hover:text-[#44ACFF] transition-colors"
+          >
+            Contact
+          </Link>
             <a
               href="https://github.com/Umair-Ali369/NovxX-Future-EVs"
               target="_blank"
@@ -92,13 +98,25 @@ const Footer = () => {
               GitHub ↗
             </a>
           </div>
+          
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
+          <Link to="/terms" className="hover:text-[#44ACFF] transition-colors">
+            Terms
+          </Link>
+          <Link
+            to="/privacy"
+            className="hover:text-[#44ACFF] transition-colors"
+          >
+            Privacy
+          </Link>
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-gray-600 text-xs text-center sm:text-left">
-            © {new Date().getFullYear()} NovxX. Building the future of
-            electric mobility.
+            © {new Date().getFullYear()} NovxX. Building the future of electric
+            mobility.
           </p>
           <p className="text-gray-700 text-xs">
             Built by{" "}

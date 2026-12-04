@@ -40,6 +40,12 @@ const UserSchema = mongoose.Schema({
     date : {
         type : Date,
         default : Date.now
+    },
+    resetToken : {
+        type : String
+    },
+    resetTokenExpiry : {
+        type : Date
     }
 }, { timestamps : true})
 

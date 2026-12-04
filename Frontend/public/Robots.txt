@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /vehicle-setup
+Disallow: /reset-password
+
+Sitemap: https://novxx.vercel.app/sitemap.xml

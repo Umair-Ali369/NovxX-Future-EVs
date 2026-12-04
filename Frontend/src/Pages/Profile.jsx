@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import useScrollReveal from "../hooks/useScrollReveal";
+import { Link } from "react-router-dom"
 import { typography } from "../theme";
 const VEHICLE_TYPES = [
   {
@@ -108,6 +109,12 @@ const Profile = () => {
             <p className="text-gray-500 text-sm"> {user?.email} </p>
           </div>
         </div>
+        <Link
+          to="/account"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#44ACFF] hover:underline"
+        >
+          Account settings (change password, delete account) →
+        </Link>
 
         {/* Vehicle Type */}
         <div className="bg-[#0F1F1D] border border-white/10 rounded-xl p-6 flex flex-col gap-4">

@@ -46,12 +46,12 @@ exports.loginUser = async (req, res) => {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(400).json({ message: "User Not Found." });
+      return res.status(400).json({ message: "Invalid email or password." });
     }
 
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
-      return res.status(400).json({ message: "Invalid Credential" });
+      return res.status(400).json({ message: "Invalid email or password." });
     }
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
@@ -59,7 +59,7 @@ exports.loginUser = async (req, res) => {
     });
 
     // sanitize user object
-    const { password: _, ...safeUser } = user._doc;
+    const { password: _p, resetToken: _t, resetTokenExpiry: _e, ...safeUser } = user._doc;
 
     return res.status(200).json({
       message: "Logged!",

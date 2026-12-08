@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../api/api";
+import API from "../Api/api";
 import { useAuth } from "../context/AuthContext";
 
 const DashboardContext = createContext();

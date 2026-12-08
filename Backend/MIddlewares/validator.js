@@ -39,7 +39,7 @@ exports.validateLogin = (req, res, next) => {
 
 // For forgot-password
 exports.validateEmail = (req, res, next) => {
-  const email = req.body || {};
+  const { email } = req.body || {};
   if (!isStr(email) || !EMAIL_RE.test(email.trim())) {
     return fail(res, "Please enter a valid email address");
   }
@@ -56,7 +56,7 @@ const REQUIRED_NUMBERS = {
 const OPTIONAL_NUMBERS = {
   batterySize: [1, 300],
   temperature: [-60, 70],
-  passesngers: [0, 10],
+  passengers: [0, 10],
   vehicleLoad: [0, 2000],
 };
 const ENUMS = {
@@ -73,7 +73,7 @@ exports.validateCalculator = (req, res, next) => {
 
   for (const [key, [min, max]] of Object.entries(REQUIRED_NUMBERS)) {
     const n = Number(body[key]);
-    if (isEmpty(body[key]) || Number.NaN(n) || n < min || n > max) {
+    if (isEmpty(body[key]) || Number.isNaN(n) || n < min || n > max) {
       return fail(res, `${key} must be a number between ${min} and ${max}`);
     }
   }
@@ -81,7 +81,7 @@ exports.validateCalculator = (req, res, next) => {
   for (const [key, [min, max]] of Object.entries(OPTIONAL_NUMBERS)) {
     if (isEmpty(body[key])) continue;
     const n = Number(body[key]);
-    if (Number.NaN(n) || n < min || n > max) {
+    if (Number.isNaN(n) || n < min || n > max) {
       return fail(res, `${key} must be a number between ${min} and ${max}`);
     }
   }

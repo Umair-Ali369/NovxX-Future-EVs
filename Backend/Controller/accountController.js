@@ -58,9 +58,9 @@ exports.deleteAccount = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(401).json({ message: "Account not found" });
 
-    const Ok = await bcrypt.compare(currentPassword, user.password);
+    const Ok = await bcrypt.compare(password, user.password);
     if (!Ok)
-      return res.status(400).json({ message: "Current Password is incorrect" });
+      return res.status(400).json({ message: "Password is incorrect" });
 
     await Calculator.deleteMany({ userId: user._id });
     await User.findByIdAndDelete(user._id);

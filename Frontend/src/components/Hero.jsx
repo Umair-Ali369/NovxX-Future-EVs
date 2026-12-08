@@ -74,7 +74,7 @@ const Hero = () => {
         </h1>
 
         <p className={`${typography.body} mt-6 max-w-2xl`}>
-          Optimize battery performance, discover charging stations, and make
+        Optimize battery performance, get AI-powered insights, and make
           data-driven decisions for your electric vehicle.
         </p>
 

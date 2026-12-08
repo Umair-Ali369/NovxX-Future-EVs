@@ -72,8 +72,7 @@ Give exactly 3 insights. Rules:
       max_tokens: 250,
     });
 
-    const responseText =
-      completion.choices[0]?.message?.content?.trim() || "";
+    const responseText = completion.choices[0]?.message?.content?.trim() || "";
 
     let aiInsights = responseText
       .split(/\n+/)
@@ -100,13 +99,16 @@ Give exactly 3 insights. Rules:
 // ── Generate Weekly Summary (called from Dashboard) ──
 exports.generateWeeklySummary = async (req, res) => {
   try {
-    const { calculations } = req.body;
+    let { calculations } = req.body;
 
-    if (!calculations || calculations.length < 3) {
+    if (!Array.isArray(calculations) || calculations.length < 3) {
       return res.status(400).json({
         message: "At least 3 calculations needed for a weekly summary.",
       });
     }
+
+    // Never trust the client with an unbounded list
+    calculations = calculations.slice(0, 20);
 
     const avgRange =
       calculations.reduce((sum, c) => sum + (c.finalRange || 0), 0) /
@@ -122,15 +124,13 @@ exports.generateWeeklySummary = async (req, res) => {
       return acc;
     }, {});
     const mostUsed = Object.entries(conditionCounts).sort(
-      (a, b) => b[1] - a[1]
+      (a, b) => b[1] - a[1],
     )[0][0];
 
     const effMap = { Low: 1, Moderate: 2, High: 3 };
     const avgEff =
-      calculations.reduce(
-        (sum, c) => sum + (effMap[c.efficiency] || 2),
-        0
-      ) / calculations.length;
+      calculations.reduce((sum, c) => sum + (effMap[c.efficiency] || 2), 0) /
+      calculations.length;
     const efficiencyLabel =
       avgEff >= 2.5 ? "High" : avgEff >= 1.5 ? "Moderate" : "Low";
 
@@ -138,7 +138,7 @@ exports.generateWeeklySummary = async (req, res) => {
     const avgStress =
       calculations.reduce(
         (sum, c) => sum + (stressMap[c.batteryStress] || 1),
-        0
+        0,
       ) / calculations.length;
     const stressLabel =
       avgStress >= 2.5 ? "High" : avgStress >= 1.5 ? "Moderate" : "Low";
@@ -174,8 +174,7 @@ Keep total response under 4 sentences. Be specific to their data. No bullets, no
       max_tokens: 180,
     });
 
-    const summary =
-      completion.choices[0]?.message?.content?.trim() || "";
+    const summary = completion.choices[0]?.message?.content?.trim() || "";
 
     console.log("WEEKLY SUMMARY GENERATED:", summary);
 

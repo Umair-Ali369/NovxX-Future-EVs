@@ -20,7 +20,7 @@ const Story = lazy(() => import("./Pages/Story"));
 const ForgotPassword = lazy(() => import("./Pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./Pages/ResetPassword"));
 const NotFound = lazy(() => import("./Pages/NotFound"));
-const Ecosystem = lazy(() => import("./Pages/Ecosystem"));
+const Ecosystem = lazy(() => import("./Pages/ecosystem"));
 const Terms = lazy(() => import("./Pages/Terms"));
 const Privacy = lazy(() => import("./Pages/Privacy"));
 const Contact = lazy(() => import("./Pages/Contact"));

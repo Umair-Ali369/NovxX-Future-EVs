@@ -1,14 +1,14 @@
 import charging_image from "../assets/images/charging.jpg";
-import battery_image from "../assets/images/battery.png";
-import aiDrive_image from "../assets/images/AI-Drive.png";
-import route from "../assets/images/route.png";
+import battery_image from "../assets/images/battery.webp";
+import aiDrive_image from "../assets/images/AI-Drive.webp";
+import route from "../assets/images/route.webp";
 import { Link } from "react-router-dom";
 import { FaChargingStation } from "react-icons/fa";
 import { GiCarBattery, GiArtificialIntelligence } from "react-icons/gi";
 import { FaRoute, FaChartLine, FaUser } from "react-icons/fa6";
 import useScrollReveal from "../hooks/useScrollReveal"
 import { useState } from "react";
-import { toast } from "react-toastify";
+import toast  from "react-hot-toast";
 
 const FEATURES = [
   {

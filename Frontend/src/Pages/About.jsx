@@ -1,6 +1,6 @@
 import React from "react";
-import mission from "../assets/images/our-vission.png";
-import future from "../assets/images/future.png";
+import mission from "../assets/images/our-vission.webp";
+import future from "../assets/images/future.webp";
 import { Link } from "react-router-dom";
 import useScrollReveal from "../hooks/useScrollReveal";
 import { badge, btn, typography, card } from "../theme";

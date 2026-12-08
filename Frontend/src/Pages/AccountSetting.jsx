@@ -2,7 +2,7 @@ import React from "react";
 import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import API from "../api/api";
+import API from "../Api/api";
 import { Link } from "react-router-dom";
 
 const inputClass =
@@ -52,7 +52,7 @@ const AccountSetting = () => {
 
   // handle delete account function
   const handleDelete = async (e) => {
-    e.preventDefualt();
+    e.preventDefault();
     setDelError("");
     if (confirmText !== "DELETE" || confirmText === confirmText.toLowerCase())
       return setDelError(`Type "DELETE" in capital letters to confirm.`);
@@ -201,7 +201,7 @@ const AccountSetting = () => {
                   {delError}{" "}
                 </p>
               )}
-              <div>
+              <div className="flex gap-3">
                 <button
                   type="submit"
                   disabled={deleteLoading}

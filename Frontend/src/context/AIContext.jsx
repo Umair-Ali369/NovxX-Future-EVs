@@ -5,7 +5,7 @@ import {
   useCallback,
   useEffect,
 } from "react";
-import API from "../api/api";
+import API from "../Api/api";
  
 const AIContext = createContext();
  

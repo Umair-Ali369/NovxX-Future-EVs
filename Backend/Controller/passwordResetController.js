@@ -3,7 +3,10 @@ const bcrypt = require("bcryptjs");
 const User = require("../Models/User");
 const { Resend } = require("resend");
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created only if the key exists, so a missing key can't crash the whole server at startup
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 const GENERIC_MESSAGE = "If that email exists, a reset link has been sent.";
 
@@ -25,6 +28,11 @@ exports.forgotPassword = async (req, res) => {
     user.resetToken = resetToken;
     user.resetTokenExpiry = resetTokenExpiry;
     await user.save();
+
+    if (!resend) {
+      console.error("RESEND_API_KEY is not set — cannot send reset email.");
+      return res.status(200).json({ message: GENERIC_MESSAGE });
+    }
 
     const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
 

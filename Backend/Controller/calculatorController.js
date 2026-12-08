@@ -165,13 +165,11 @@ exports.evCalculator = async (req, res) => {
       passengers,
       finalRange: baseRange,
       efficiency,
-      drivingStyle,
       batteryStress,
       energyConsumption,
-      temperature,
-      vehicleLoad,
-      terrainType,
-      batterySize,
+      temperature: Number.isFinite(temperature) ? temperature : undefined,
+      vehicle_load: vehicleLoad,
+      battery_size: Number.isFinite(batterySize) ? batterySize : undefined,
       vehicleType,
     });
 
@@ -276,7 +274,7 @@ async function generateSmartInsights({ userId, current }) {
 
   // ---- Driving style pattern ----
   const aggressiveCount = pastRecord.filter(
-    (r) => r.drivingStyle === "aggressive",
+    (r) => r.driving_style === "aggressive",
   ).length;
   if (
     current.drivingStyle === "aggressive" &&
@@ -289,7 +287,7 @@ async function generateSmartInsights({ userId, current }) {
 
   // ---- Temperature pattern ----
   const coldTripsCount = pastRecord.filter((r) => r.temperature < 10).length;
-  if (current.drivingStyle < 10 && aggressiveCount > pastRecord.length * 0.5) {
+  if (current.temperature < 10 && coldTripsCount > pastRecord.length * 0.5) {
     insights.push(
       "Cold weather has been consistently reducing your efficiency",
     );

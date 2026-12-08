@@ -1,96 +1,58 @@
 require("dotenv").config();
-const validateEnv = require('./Config/validateEnv')
+
+// Fail fast if required settings are missing — before anything else loads
+const validateEnv = require("./Config/validateEnv");
+validateEnv();
+
 const express = require("express");
-const ConnectDB = require("./Config/db");
 const cors = require("cors");
-const applySecurity = require("./MIddlewares/security")
+const ConnectDB = require("./Config/db");
+const applySecurity = require("./MIddlewares/security");
 
 const userRoutes = require("./Routes/userRoutes");
 const resetRoutes = require("./Routes/passwordResetRoutes");
-const accountRoutes = require("./Routes/accountRoutes")
+const accountRoutes = require("./Routes/accountRoutes");
 
-validateEnv();
 ConnectDB();
 const app = express();
 
-app.use(express.json());
-app.use(cors());
-applySecurity(app)
+// ── CORS: only your own frontend can call this API from a browser ──
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL && process.env.FRONTEND_URL.replace(/\/$/, ""),
+].filter(Boolean);
 
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // no origin = Postman / server-to-server / health checks
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      callback(null, false);
+    },
+  }),
+);
 
-// Dummy data
-const stations = [
-  {
-    id: 1,
-    name: "GreenCharge Hub",
-    location: "Islamabad",
-    type: "Fast",
-    slots: 3,
-    totalSlots: 6,
-    distance: 2.4,
-  },
-  {
-    id: 2,
-    name: "EV Power Station",
-    location: "Lahore",
-    type: "Standard",
-    slots: 5,
-    totalSlots: 8,
-    distance: 5.1,
-  },
-  {
-    id: 3,
-    name: "ChargePoint X",
-    location: "Karachi",
-    type: "Fast",
-    slots: 0,
-    totalSlots: 4,
-    distance: 1.8,
-  },
-  {
-    id: 1,
-    name: "GreenCharge Hub",
-    location: "Islamabad",
-    type: "Fast",
-    slots: 3,
-    totalSlots: 6,
-    distance: 2.4,
-  },
-  {
-    id: 2,
-    name: "EV Power Station",
-    location: "Lahore",
-    type: "Standard",
-    slots: 5,
-    totalSlots: 8,
-    distance: 5.1,
-  },
-  {
-    id: 3,
-    name: "ChargePoint X",
-    location: "Karachi",
-    type: "Fast",
-    slots: 0,
-    totalSlots: 4,
-    distance: 1.8,
-  },
-];
+app.use(express.json({ limit: "100kb" }));
+applySecurity(app);
 
-// Route to return dummy data
-app.get("/stations", (req, res) => {
-  res.json(stations);
-});
+// Health check (Render, uptime monitors)
+app.get("/health", (req, res) => res.status(200).json({ status: "ok" }));
 
 app.use("/ev/api", userRoutes);
 app.use("/ev/api", resetRoutes);
-app.use("/ev/api", accountRoutes)
+app.use("/ev/api", accountRoutes);
+
+// Clean JSON errors instead of HTML pages / stack traces
+app.use((err, req, res, next) => {
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ message: "Request too large." });
+  }
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON." });
+  }
+  console.error("Unhandled error:", err.message);
+  res.status(500).json({ message: "Something went wrong." });
+});
 
 const PORT = process.env.PORT || 9000;
-
-app.listen(PORT, () => console.log("Backend running on port 9000"));
-
-// const Groq = require("groq-sdk");
-// const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-// groq.models.list().then(res => {
-//   console.log("YOUR GROQ MODELS:", res.data.map(m => m.id));
-// }).catch(e => console.log("GROQ ERROR:", e.message));
+app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));

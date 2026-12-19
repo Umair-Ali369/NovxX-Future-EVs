@@ -53,6 +53,7 @@ export const AuthProvider = ({ children }) => {
   const logOut = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    localStorage.removeItem("novxx_weekly_summary");
     setUser(null);
     setToken(null);
     window.location.href = "/login";

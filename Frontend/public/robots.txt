@@ -3,6 +3,7 @@ Allow: /
 Disallow: /dashboard
 Disallow: /profile
 Disallow: /vehicle-setup
+Disallow: /account
 Disallow: /reset-password
 
 Sitemap: https://novxx.vercel.app/sitemap.xml

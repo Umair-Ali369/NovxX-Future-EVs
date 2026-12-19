@@ -230,7 +230,7 @@ const Dashboard = () => {
   const keyFactors = [
     { label: "Driving Style", value: drivingStyle, highlight: drivingStyle === "aggressive" },
     { label: "Terrain", value: terrainType, highlight: terrainType === "mountainous" },
-    { label: "Temperature", value: latest.temperature ? `${latest.temperature}°C` : "N/A", highlight: latest.temperature > 35 || latest.temperature < 0 },
+    { label: "Temperature", value: latest.temperature != null ? `${latest.temperature}°C` : "N/A" },
     { label: "AC Load", value: latest.acUsage ? "ON" : "OFF", highlight: !!latest.acUsage },
   ];
 
@@ -362,7 +362,7 @@ const Dashboard = () => {
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">AI Insight</p>
               <span className="text-xs px-2 py-0.5 rounded-full bg-[#44ACFF]/10 text-[#44ACFF] border border-[#44ACFF]/20">
-                Qwen 3.8
+                AI-generated
               </span>
             </div>
 
@@ -385,11 +385,11 @@ const Dashboard = () => {
                 {weeklySummary.stats && (
                   <div className="border-t border-white/5 pt-3 grid grid-cols-2 gap-2">
                     <div className="flex flex-col gap-0.5">
-                      <p className="text-gray-600 text-xs">Avg Range</p>
+                      <p className="text-gray-600 text-xs">Weekly Avg Range</p>
                       <p className="text-[#44ACFF] text-sm font-semibold">{weeklySummary.stats.avgRange} km</p>
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      <p className="text-gray-600 text-xs">Efficiency</p>
+                      <p className="text-gray-600 text-xs">Weekly Efficiency</p>
                       <p className="text-[#E8EDEC] text-sm font-semibold">{weeklySummary.stats.efficiency}</p>
                     </div>
                   </div>

@@ -25,7 +25,8 @@ API.interceptors.response.use(
     if (error.response?.status === 401 && hadToken) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      if (window.location.pathname !== "/login") {
+      localStorage.removeItem("novxx_weekly_summary");
+      if (window.location.pathname !== "/login") { 
         window.location.href = "/login?expired=1";
       }
     }

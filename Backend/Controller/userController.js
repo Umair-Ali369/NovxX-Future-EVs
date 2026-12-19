@@ -71,20 +71,44 @@ exports.loginUser = async (req, res) => {
   }
 };
 
-
 // DASHBOARD VIEW
+// Reads only what the page needs: the 10 newest records plus totals and
+// averages calculated inside MongoDB, so a user with thousands of
+// calculations does not make the page slow.
+const RECENT_LIMIT = 10;
+
 exports.dashboard = async (req, res) => {
   try {
-    const userId = req.user?._id || req.params.userId;
-    if (!userId) {
+    // Only ever the logged-in user's own data (set by the protect middleware)
+    if (!req.user?._id) {
       return res.status(401).json({ message: "Unauthorized — please log in" });
     }
-    const filter = userId ? { userId } : {};
-    const totalCalculationCount = await Calculator.countDocuments(filter);
+    // Calculator.userId is stored as a plain string, and aggregate() does not
+    // convert types for us, so use a string here.
+    const filter = { userId: String(req.user._id) };
 
-    const history = await Calculator.find(filter).sort({ date: -1 });
+    const [totalCalculationCount, avgResult, conditionResult, lastFive] =
+      await Promise.all([
+        Calculator.countDocuments(filter),
+        Calculator.aggregate([
+          { $match: filter },
+          { $group: { _id: null, avgRange: { $avg: "$finalRange" } } },
+        ]),
+        Calculator.aggregate([
+          { $match: filter },
+          {
+            $group: {
+              _id: { $ifNull: ["$DrivingCondition", "unknown"] },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+          { $limit: 1 },
+        ]),
+        Calculator.find(filter).sort({ date: -1 }).limit(RECENT_LIMIT).lean(),
+      ]);
 
-    if (history.length === 0) {
+    if (totalCalculationCount === 0) {
       return res.status(200).json({
         data: {
           avgRange: 0,
@@ -95,31 +119,16 @@ exports.dashboard = async (req, res) => {
       });
     }
 
-    // ---- Average Range ----
-    const averageRange =
-      history.reduce((sum, h) => sum + h.finalRange, 0) / history.length || 0;
-    // ---- Most Used Driving Condition ----
-    const conditionCount = history.reduce((acc, r) => {
-      const key = r.DrivingCondition || "unknown";
-      acc[key] = (acc[key] || 0) + 1;
-      return acc;
-    }, {});
-    const mostUsed = Object.entries(conditionCount).sort(
-      (a, b) => b[1] - a[1],
-    )[0][0];
-
-    const RECENT_LIMIT = 10;
-    const lastFive = history.slice(0, RECENT_LIMIT);
-
     res.status(200).json({
       data: {
         lastFive,
-        avgRange: averageRange,
-        mostUsed,
+        avgRange: avgResult[0]?.avgRange || 0,
+        mostUsed: conditionResult[0]?._id || "N/A",
         totalCalculationCount,
       },
     });
   } catch (error) {
-    res.status(500).json({ message: "Server Error", error: error.message });
+    console.error("Dashboard error:", error.message);
+    res.status(500).json({ message: "Server Error" });
   }
 };

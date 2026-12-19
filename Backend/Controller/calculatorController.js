@@ -11,6 +11,19 @@ const VEHICLE_MULTIPLERS = {
 
 const EFFICIENCY_SCORE = { Low: 1, Moderate: 2, High: 3 };
 const STRESS_SCORE = { Low: 1, Moderate: 2, High: 3 };
+// Efficiency = how much of the rated range you keep in these conditions.
+//   85% or more  -> High
+//   65% - 85%    -> Moderate
+//   below 65%    -> Low
+// Returns "Moderate" when there is no rated range to compare (0% battery).
+const efficiencyRating = (estimatedRange, ratedRange) => {
+  if (!(ratedRange > 0)) return "Moderate";
+  const ratio = estimatedRange / ratedRange;
+  if (ratio >= 0.85) return "High";
+  if (ratio >= 0.65) return "Moderate";
+  return "Low";
+};
+exports.efficiencyRating = efficiencyRating;
 
 exports.evCalculator = async (req, res) => {
   try {
@@ -92,9 +105,10 @@ exports.evCalculator = async (req, res) => {
     if (baseRange < 0) baseRange = 0;
 
     // ---- Efficiency Logic ----
-    let efficiency = "High";
-    if (baseRange < fullRange * 0.3) efficiency = "Low";
-    else if (baseRange < fullRange * 0.6) efficiency = "Moderate";
+    // Compares the estimated range with the "rated" range for the same battery
+    // level, so it measures driving conditions, NOT how full the battery is.
+    const ratedRange = (batteryPercent / 100) * fullRange;
+    const efficiency = efficiencyRating(baseRange, ratedRange);
 
     // ---- Energy Consumption Estimate (kWh per 100km) ----
     let energyConsumption = 0;
@@ -159,8 +173,8 @@ exports.evCalculator = async (req, res) => {
       batteryPercent,
       fullRange,
       DrivingCondition,
-      driving_style : drivingStyle,
-      terrain_type : terrainType,
+      driving_style: drivingStyle,
+      terrain_type: terrainType,
       acUsage,
       passengers,
       finalRange: baseRange,
@@ -192,8 +206,8 @@ exports.evCalculator = async (req, res) => {
       efficiency: calculate.efficiency,
       batteryUsage: calculate.batteryPercent,
       drivingCondition: calculate.DrivingCondition,
-      drivingStyle : calculate.driving_style,
-      TerrainType : calculate.terrain_type,
+      drivingStyle: calculate.driving_style,
+      TerrainType: calculate.terrain_type,
       batteryStress: calculate.batteryStress,
       energyConsumption: calculate.energyConsumption.toFixed(2),
       insights: [...insights, ...smartInsights],

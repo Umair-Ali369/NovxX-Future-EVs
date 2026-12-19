@@ -20,7 +20,7 @@ const AiInsightsPanel = ({ calculationData }) => {
             ✦ AI Insights
           </span>
           <span className="text-xs px-2 py-0.5 rounded-full bg-[#44ACFF]/10 text-[#44ACFF] border border-[#44ACFF]/20">
-            Llama 3.3
+            AI-generated
           </span>
         </div>
         <div className="flex flex-col gap-2">
@@ -52,7 +52,7 @@ const AiInsightsPanel = ({ calculationData }) => {
           ✦ AI Insights
         </span>
         <span className="text-xs px-2 py-0.5 rounded-full bg-[#44ACFF]/10 text-[#44ACFF] border border-[#44ACFF]/20">
-        qwen/qwen3.8-27b
+        AI-generated
         </span>
       </div>
       <ul className="flex flex-col gap-2">

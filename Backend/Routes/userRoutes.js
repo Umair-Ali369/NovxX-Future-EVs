@@ -1,7 +1,7 @@
 const express = require("express");
 const { registerUser, loginUser, dashboard } = require("../Controller/userController");
 const protect = require("../MIddlewares/authMiddleware");
-const { evCalculator } = require("../Controller/calculatorController");
+const { evCalculator,getPrices } = require("../Controller/calculatorController");
 const { getProfile, updateProfile } = require("../Controller/profileController");
 const { generateAiInsights, generateWeeklySummary } = require("../Controller/aiInsightsController");
 const {validateRegister, validateLogin, validateCalculator} = require("../MIddlewares/validator")
@@ -13,6 +13,7 @@ Router.post("/user/register",validateRegister, registerUser);
 Router.post("/user/login", validateLogin, loginUser)
 
 // Calculator Routes
+Router.get("/prices", getPrices)
 Router.post("/calculator", protect, validateCalculator, evCalculator)
 Router.get("/dashboard", protect, dashboard)
 

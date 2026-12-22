@@ -58,6 +58,10 @@ const OPTIONAL_NUMBERS = {
   temperature: [-60, 70],
   passengers: [0, 10],
   vehicleLoad: [0, 2000],
+  electricityPrice: [1, 1000],
+  petrolPrice: [1, 5000],
+  petrolKmPerL: [1, 60],
+  monthlyKm: [1, 50000],
 };
 const ENUMS = {
   DrivingCondition: ["city", "highway", "mixed"],

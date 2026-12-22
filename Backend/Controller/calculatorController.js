@@ -1,5 +1,6 @@
 const Calculator = require("../Models/Calculator");
 const User = require("../Models/User");
+const { getPriceDefaults } = require("../Config/prices");
 
 const VEHICLE_MULTIPLERS = {
   sedan: 1.0,
@@ -8,6 +9,16 @@ const VEHICLE_MULTIPLERS = {
   hatchback: 1.05,
   truck: 0.8,
 };
+
+// ---- Assumptions (shown to the user in the results) ----
+const CONDITION_FACTOR = { city: 1.1, highway: 0.9, mixed: 0.95 };
+const STYLE_FACTOR = { eco: 1.1, normal: 1.0, aggressive: 0.85 };
+const TERRAIN_FACTOR = { flat: 1.0, hilly: 0.9, mountainous: 0.75 };
+const PASSENGER_KG = 75; // average adult
+const RANGE_LOSS_PER_100KG = 0.01; // about 1% range per 100 kg extra weight
+const MIN_WEIGHT_FACTOR = 0.8; // extra weight never costs more than 20%
+const MAX_RANGE_VS_RATED = 1.1; // estimate never above 110% of rated range
+const CHARGING_EFFICIENCY = 0.9; // about 10% of grid energy is lost while charging
 
 const EFFICIENCY_SCORE = { Low: 1, Moderate: 2, High: 3 };
 const STRESS_SCORE = { Low: 1, Moderate: 2, High: 3 };
@@ -43,34 +54,18 @@ exports.evCalculator = async (req, res) => {
     } = req.body;
 
     // ---- Normalize numeric inputs ----
+    const isEmpty = (v) => v === undefined || v === null || v === "";
     batteryPercent = Number(batteryPercent);
     fullRange = Number(fullRange);
     passengers = Number(passengers) || 0;
-    batterySize = Number(batterySize);
-    temperature = Number(temperature);
+    batterySize = isEmpty(batterySize) ? NaN : Number(batterySize);
+    temperature = isEmpty(temperature) ? NaN : Number(temperature);
     vehicleLoad = Number(vehicleLoad) || 0;
 
-    let baseRange = (batteryPercent / 100) * fullRange;
-
-    // ---- Driving Condition impact ----
-    if (DrivingCondition === "city") baseRange *= 1.1;
-    if (DrivingCondition === "highway") baseRange *= 0.9;
-    if (DrivingCondition === "mixed") baseRange *= 0.95;
-
-    // ---- Driving Style impact ----
-    if (drivingStyle === "eco") baseRange *= 1.1;
-    if (drivingStyle === "normal") baseRange *= 1.0;
-    if (drivingStyle === "aggressive") baseRange *= 0.85;
-
-    // ---- Terrain impact ----
-    if (terrainType === "flat") baseRange *= 1.0;
-    if (terrainType === "hilly") baseRange *= 0.9;
-    if (terrainType === "mountainous") baseRange *= 0.75;
-
-    // ---- Vehicle Type impact ----
+    // ---- Fill missing options from the user's profile (before any maths) ----
     if (req.user?.id) {
       const userProfile = await User.findById(req.user.id).select(
-        "vehicleType  preferredDrivingStyle preferredDrivingCondition",
+        "vehicleType preferredDrivingStyle preferredDrivingCondition",
       );
       if (!vehicleType) vehicleType = userProfile?.vehicleType;
       if (!drivingStyle)
@@ -79,43 +74,141 @@ exports.evCalculator = async (req, res) => {
         DrivingCondition = userProfile?.preferredDrivingCondition || "mixed";
     }
 
-    if (vehicleType && VEHICLE_MULTIPLERS[vehicleType]) {
-      baseRange *= VEHICLE_MULTIPLERS[vehicleType];
-    }
+    // "Rated" range = what the battery level would give under ideal conditions
+    const ratedRange = (batteryPercent / 100) * fullRange;
 
-    // ---- Temperature impact ----
+    // Every condition is a multiplier. Together they make the "range factor".
+    const conditionFactor = CONDITION_FACTOR[DrivingCondition] ?? 1;
+    const styleFactor = STYLE_FACTOR[drivingStyle] ?? 1;
+    const terrainFactor = TERRAIN_FACTOR[terrainType] ?? 1;
+    const vehicleFactor = VEHICLE_MULTIPLERS[vehicleType] ?? 1;
+
     // EV batteries lose efficiency in extreme cold/heat
     let temperatureFactor = 1.0;
     if (temperature < 0) temperatureFactor = 0.75;
     else if (temperature < 10) temperatureFactor = 0.9;
     else if (temperature > 35) temperatureFactor = 0.9;
-    baseRange *= temperatureFactor;
 
-    // ---- AC usage impact ----
-    if (acUsage) baseRange *= 0.85;
+    const acFactor = acUsage ? 0.85 : 1;
 
-    // ---- Passenger load impact ----
-    baseRange -= passengers * 5;
+    // Extra weight costs a percentage of range, so it scales with the battery level.
+    // The first person (driver) is already part of the rated range.
+    const extraWeightKg =
+      Math.max(passengers - 1, 0) * PASSENGER_KG + vehicleLoad;
+    const weightFactor = Math.max(
+      MIN_WEIGHT_FACTOR,
+      1 - (extraWeightKg / 100) * RANGE_LOSS_PER_100KG,
+    );
 
-    // ---- Vehicle load impact (extra cargo weight) ----
-    // Roughly: every 50kg of extra load costs ~1km of range
-    baseRange -= vehicleLoad / 50;
+    // Good conditions can help, but only up to the cap.
+    const rawFactor =
+      conditionFactor *
+      styleFactor *
+      terrainFactor *
+      vehicleFactor *
+      temperatureFactor *
+      acFactor *
+      weightFactor;
+    const rangeFactor = Math.min(rawFactor, MAX_RANGE_VS_RATED);
+    const capApplied = rawFactor > MAX_RANGE_VS_RATED;
+    const baseRange = Math.max(ratedRange * rangeFactor, 0);
 
-    // Prevent negative range
-    if (baseRange < 0) baseRange = 0;
+    // ---- Sanity check on the inputs ----
+    // Battery size and full range together imply a consumption figure.
+    const warnings = [];
+    const ratedConsumption =
+      batterySize > 0 && fullRange > 0 ? (batterySize / fullRange) * 100 : NaN;
+    if (
+      Number.isFinite(ratedConsumption) &&
+      (ratedConsumption < 8 || ratedConsumption > 35)
+    ) {
+      warnings.push(
+        `Your battery size and full range imply ${ratedConsumption.toFixed(0)} kWh/100km. Most EVs use about 12-25. Please double-check both values.`,
+      );
+    }
 
     // ---- Efficiency Logic ----
     // Compares the estimated range with the "rated" range for the same battery
     // level, so it measures driving conditions, NOT how full the battery is.
-    const ratedRange = (batteryPercent / 100) * fullRange;
     const efficiency = efficiencyRating(baseRange, ratedRange);
 
     // ---- Energy Consumption Estimate (kWh per 100km) ----
+    // Rated consumption (battery size / full range) divided by the range factor.
+    // It does not depend on how full the battery is.
     let energyConsumption = 0;
-    if (baseRange > 0 && batterySize > 0) {
-      const energyUsed = (batteryPercent / 100) * batterySize;
-      energyConsumption = (energyUsed / baseRange) * 100;
+    if (batterySize > 0 && fullRange > 0 && rangeFactor > 0) {
+      energyConsumption = ((batterySize / fullRange) * 100) / rangeFactor;
     }
+
+    // ---- Cost: electric vs petrol (all prices can be changed by the user) ----
+    const defaults = getPriceDefaults();
+    const pick = (value, fallback) => {
+      const n = Number(value);
+      return !isEmpty(value) && Number.isFinite(n) && n > 0 ? n : fallback;
+    };
+    const round2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+    const electricityPrice = pick(req.body.electricityPrice, defaults.electricityPrice);
+    const petrolPrice = pick(req.body.petrolPrice, defaults.petrolPrice);
+    const petrolKmPerL = pick(req.body.petrolKmPerL, defaults.petrolKmPerL);
+    const monthlyKm = pick(req.body.monthlyKm, defaults.monthlyKm);
+
+    // Energy taken from the wall is higher than energy stored in the battery
+    const evCostPer100km =
+      energyConsumption > 0
+        ? (energyConsumption / CHARGING_EFFICIENCY) * electricityPrice
+        : null;
+    const petrolCostPer100km = (100 / petrolKmPerL) * petrolPrice;
+    const savingPer100km =
+      evCostPer100km === null ? null : petrolCostPer100km - evCostPer100km;
+
+    const cost = {
+      electricityPrice,
+      petrolPrice,
+      petrolKmPerL,
+      monthlyKm,
+      usableEnergyKwh:
+        batterySize > 0 ? round2((batterySize * batteryPercent) / 100) : null,
+      evCostPer100km: round2(evCostPer100km),
+      evCostPerKm: round2(evCostPer100km === null ? null : evCostPer100km / 100),
+      fullChargeCost:
+        batterySize > 0
+          ? round2((batterySize / CHARGING_EFFICIENCY) * electricityPrice)
+          : null,
+      petrolCostPer100km: round2(petrolCostPer100km),
+      savingPer100km: round2(savingPer100km),
+      savingPercent:
+        savingPer100km === null
+          ? null
+          : round2((savingPer100km / petrolCostPer100km) * 100),
+      monthlySaving:
+        savingPer100km === null
+          ? null
+          : round2((savingPer100km / 100) * monthlyKm),
+      pricesUpdated: defaults.updated,
+    };
+
+    // Everything the estimate was based on, so the user can see it
+    const f3 = (v) => Math.round(v * 1000) / 1000;
+    const assumptions = {
+      isEstimate: true,
+      ratedRange: round2(ratedRange),
+      rangeFactor: f3(rangeFactor),
+      capApplied,
+      maxVsRated: MAX_RANGE_VS_RATED,
+      vehicleType: vehicleType || null,
+      factors: {
+        drivingCondition: conditionFactor,
+        drivingStyle: styleFactor,
+        terrain: terrainFactor,
+        vehicleType: vehicleFactor,
+        temperature: temperatureFactor,
+        ac: acFactor,
+        extraWeight: f3(weightFactor),
+      },
+      extraWeightKg,
+      passengerKg: PASSENGER_KG,
+      chargingEfficiency: CHARGING_EFFICIENCY,
+    };
 
     // ---- Battery Stress Level ----
     // Score factors: aggressive driving, AC usage, extreme temps, heavy load, terrain
@@ -134,38 +227,38 @@ exports.evCalculator = async (req, res) => {
 
     // Smart insights logics Level 1
     insights = [];
-    if (acUsage === true) insights.push("High AC usage reduce range by ~15%");
+    if (acUsage === true) insights.push("AC usage reduces range by about 15%.");
     if (DrivingCondition === "city")
-      insights.push("City drive imporve efficiency");
+      insights.push("City driving improves efficiency.");
     if (DrivingCondition === "highway")
-      insights.push("Highway drive reduces efficiency slightly");
+      insights.push("Highway driving reduces efficiency slightly.");
     if (drivingStyle === "aggressive")
       insights.push(
-        "Aggressive driving increase battery stress and reduce range.",
+        "Aggressive driving increases battery stress and reduces range..",
       );
     if (drivingStyle === "eco")
-      insights.push("Eco driving style is helping you maximum range.");
+      insights.push("Eco driving is helping you get the most range.");
     if (terrainType === "mountainous")
       insights.push(
-        "Mountainous terrain significantly increase energy consumption.",
+        "Mountainous terrain significantly increases energy consumption.",
       );
     if (terrainType === "hilly")
-      insights.push("Hilly terrain moderately increase energy consumption.");
+      insights.push("Hilly terrain moderately increases energy consumption.");
     if (temperature < 0)
-      insights.push("Very cold temperature reduce battery performence.");
+      insights.push("Very cold temperatures reduce battery performance.");
     if (temperature > 35)
-      insights.push("High temperatre can increase battery stress.");
-    if (passengers > 4) insights.push("Heavy Load reduce efficiency");
+      insights.push("High temperatures can increase battery stress.");
+    if (passengers > 4) insights.push("A full car reduces efficiency.");
     if (vehicleLoad > 100)
-      insights.push("Extra cargo load reducing battery range.");
+      insights.push("Extra cargo weight reduces range.");
     if (vehicleType == "suv")
-      insights.push("SUV body type reduces range by ~10% compared to a sedan");
+      insights.push("SUV body type reduces range by about 10% compared to a sedan.");
     if (vehicleType == "truck")
       insights.push(
-        "SUV body type reduces range by ~20% because of higher weight.",
+        "Truck body type reduces range by about 20% because of higher weight.",
       );
     if (vehicleType == "compact_ev")
-      insights.push("Compact EV gives ~10% better range efficiency");
+      insights.push("Compact EV body type gives about 10% better range.");
 
     // ---- Save to DB ----
     const calculate = await Calculator.create({
@@ -211,12 +304,13 @@ exports.evCalculator = async (req, res) => {
       batteryStress: calculate.batteryStress,
       energyConsumption: calculate.energyConsumption.toFixed(2),
       insights: [...insights, ...smartInsights],
+      warnings,
+      cost,
+      assumptions,
     });
   } catch (error) {
-    res.status(500).json({
-      message: "Internal Server Error",
-      error,
-    });
+    console.error("Calculator error:", error.message);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
@@ -268,14 +362,14 @@ async function generateSmartInsights({ userId, current }) {
     );
   } else if (rangeDifferentPercent >= 15) {
     insights.push(
-      `Your range is ${rangeDifferentPercent.toFixed(0)}% is better than recent average.`,
+      `Your range is ${rangeDifferentPercent.toFixed(0)}% better than your recent average.`,
     );
   }
 
   // ---- Efficiency trend ----
   const currentEFFscore = EFFICIENCY_SCORE[current.efficiency] || 2;
   if (currentEFFscore < avgEfficiencyScore - 0.5) {
-    insights.push("Your efficiency has drops compared to recent trips");
+    insights.push("Your efficiency has dropped compared to recent trips.");
   } else if (currentEFFscore > avgEfficiencyScore + 0.5) {
     insights.push("Your efficiency has improved compared to recent trips");
   }
@@ -283,7 +377,7 @@ async function generateSmartInsights({ userId, current }) {
   // ---- Battery stress trend ----
   const currentBaStress = STRESS_SCORE[current.batteryStress] || 0;
   if (currentBaStress > avgStressScore + 0.5) {
-    insights.push("Battery Stress increased compared to recent trips");
+    insights.push("Battery stress increased compared to recent trips.");
   }
 
   // ---- Driving style pattern ----
@@ -295,7 +389,7 @@ async function generateSmartInsights({ userId, current }) {
     aggressiveCount > pastRecord.length * 0.5
   ) {
     insights.push(
-      "Your driving style is consistently causing high consumption",
+      "Your driving style is consistently causing high consumption.",
     );
   }
 
@@ -303,7 +397,7 @@ async function generateSmartInsights({ userId, current }) {
   const coldTripsCount = pastRecord.filter((r) => r.temperature < 10).length;
   if (current.temperature < 10 && coldTripsCount > pastRecord.length * 0.5) {
     insights.push(
-      "Cold weather has been consistently reducing your efficiency",
+      "Cold weather has been consistently reducing your efficiency.",
     );
   }
 
@@ -319,3 +413,8 @@ async function generateSmartInsights({ userId, current }) {
 
   return insights;
 }
+
+// Default prices for the calculator form (public, no login needed)
+exports.getPrices = (req, res) => {
+  res.status(200).json({ data: getPriceDefaults() });
+};

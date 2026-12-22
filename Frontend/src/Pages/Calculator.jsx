@@ -1,21 +1,20 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCalculator } from "../context/CalculatorContext";
 import useScrollReveal from "../hooks/useScrollReveal";
 import ShareCard from "../components/ShareCard";
 import AiInsightsPanel from "../components/AiInsightsPannel";
-import { useAI } from "../context/AIContext";
+import API from "../Api/api";
 
 // Keywords
+// Only insights built from the user's own history belong in "Smart Insights".
+// (Words like "increase" also appear in plain tips, so they are not used.)
 const TREND_KEYWORDS = [
   "compared to",
   "recent average",
   "recent trips",
   "consistently",
   "trending",
-  "increase",
-  "dropped",
-  "improved",
 ];
 
 const isTrendInsight = (insight) =>
@@ -55,26 +54,67 @@ const StatsCard = ({ label, value }) => (
   </div>
 );
 
+// Money formatting (Pakistani rupees)
+const rs = (n) =>
+  n == null || Number.isNaN(Number(n))
+    ? "N/A"
+    : `Rs ${Number(n).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
+
+const cap = (t) => (t ? String(t).charAt(0).toUpperCase() + String(t).slice(1) : "N/A");
+
+// Price input with default hint
+const PriceField = ({ label, unit, value, onChange, defaultValue }) => (
+  <div className="flex flex-col gap-2">
+    <Label>
+      {label} <span className="text-gray-600 font-normal">({unit})</span>
+    </Label>
+    <Input
+      type="number"
+      min="0"
+      step="any"
+      placeholder={defaultValue != null ? `Default: ${defaultValue}` : ""}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  </div>
+);
+
 const Calculator = () => {
   const [batteryPercent, setBatteryPercent] = useState("");
   const [fullRange, setFullRange] = useState("");
   const [DrivingCondition, setDrivingCondition] = useState("");
   const [acUsage, setAcUsage] = useState(false);
   const [passengers, setPassengers] = useState(1);
-  const [insights, setInsights] = useState([]);
   const [batterySize, setBatterySize] = useState("");
   const [temperature, setTemperature] = useState("");
   const [drivingStyle, setDrivingStyle] = useState("");
   const [vehicleLoad, setVehicleLoad] = useState("");
   const [terrainType, setTerrainType] = useState("");
 
+  // Optional cost inputs (empty = server default is used)
+  const [electricityPrice, setElectricityPrice] = useState("");
+  const [petrolPrice, setPetrolPrice] = useState("");
+  const [petrolKmPerL, setPetrolKmPerL] = useState("");
+  const [monthlyKm, setMonthlyKm] = useState("");
+  const [priceDefaults, setPriceDefaults] = useState(null);
+
   const [share, setShare] = useState(false);
 
   const ref = useScrollReveal();
   const ref1 = useScrollReveal();
-  const ref2 = useScrollReveal();
 
- const { aiInsights } = useAI()
+  // Load default prices (if this fails the form still works, server uses defaults)
+  useEffect(() => {
+    let cancelled = false;
+    API.get("/prices")
+      .then((res) => {
+        if (!cancelled) setPriceDefaults(res.data?.data || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [error, setError] = useState("");
 
@@ -93,11 +133,31 @@ const Calculator = () => {
     ) {
       return setError("Please fill the all required fields to calculate.");
     }
-    if (passengers < 0) {
-      setError("Please fill the right count of passengers");
+    if (Number(batteryPercent) < 0 || Number(batteryPercent) > 100) {
+      return setError("Battery level must be between 0 and 100.");
+    }
+    if (passengers !== "" && Number(passengers) < 0) {
+      return setError("Passengers cannot be negative.");
+    }
+    if (vehicleLoad !== "" && Number(vehicleLoad) < 0) {
+      return setError("Vehicle load cannot be negative.");
+    }
+    const priceInputs = { electricityPrice, petrolPrice, petrolKmPerL, monthlyKm };
+    for (const val of Object.values(priceInputs)) {
+      if (val !== "" && !(Number(val) > 0)) {
+        return setError("Cost fields must be greater than 0 (or leave them empty).");
+      }
     }
     setError("");
+
+    // send price fields only when the user typed something
+    const prices = {};
+    for (const [key, val] of Object.entries(priceInputs)) {
+      if (val !== "") prices[key] = val;
+    }
+
     calculate({
+      ...prices,
       batteryPercent,
       fullRange,
       DrivingCondition,
@@ -116,16 +176,25 @@ const Calculator = () => {
     setFullRange("");
     setDrivingCondition("");
     setAcUsage(false);
-    setPassengers("");
-    setInsights("");
+    setPassengers(1);
     setBatterySize("");
     setVehicleLoad("");
     setDrivingStyle("");
     setTerrainType("");
     setTemperature("");
+    setElectricityPrice("");
+    setPetrolPrice("");
+    setPetrolKmPerL("");
+    setMonthlyKm("");
     setEVResult(null);
     setError("");
   };
+
+  const result = EVresult?.data;
+  const cost = result?.cost;
+  const assumptions = result?.assumptions;
+  const warnings = result?.warnings || [];
+  const evCheaper = cost ? cost.savingPer100km >= 0 : true;
 
   const allInsights = EVresult?.data?.insights || [];
   const basicInsights = allInsights.filter((msg) => !isTrendInsight(msg));
@@ -313,6 +382,50 @@ const Calculator = () => {
                 </div>
               </div>
 
+              {/* Group 5 Cost comparison (optional) */}
+              <details className="group">
+                <summary className="cursor-pointer text-xs font-semibold text-gray-500 uppercase tracking-widest border-b border-white/5 pb-2 select-none">
+                  Cost comparison (optional)
+                </summary>
+                <div className="flex flex-col gap-4 mt-4">
+                  <p className="text-xs text-gray-500">
+                    Leave empty to use default prices
+                    {priceDefaults?.updated
+                      ? ` (as of ${priceDefaults.updated})`
+                      : ""}
+                    . Prices change, so enter your own for a closer estimate.
+                  </p>
+                  <PriceField
+                    label="Electricity price"
+                    unit="Rs per kWh"
+                    value={electricityPrice}
+                    onChange={setElectricityPrice}
+                    defaultValue={priceDefaults?.electricityPrice}
+                  />
+                  <PriceField
+                    label="Petrol price"
+                    unit="Rs per litre"
+                    value={petrolPrice}
+                    onChange={setPetrolPrice}
+                    defaultValue={priceDefaults?.petrolPrice}
+                  />
+                  <PriceField
+                    label="Your petrol car mileage"
+                    unit="km per litre"
+                    value={petrolKmPerL}
+                    onChange={setPetrolKmPerL}
+                    defaultValue={priceDefaults?.petrolKmPerL}
+                  />
+                  <PriceField
+                    label="Distance you drive"
+                    unit="km per month"
+                    value={monthlyKm}
+                    onChange={setMonthlyKm}
+                    defaultValue={priceDefaults?.monthlyKm}
+                  />
+                </div>
+              </details>
+
               {/* Errors */}
               {error && <p className="text-red-400 text-sm">{error}</p>}
 
@@ -431,6 +544,132 @@ const Calculator = () => {
                       }
                     />
                   </div>
+
+                  {/* Warnings from the server (e.g. unrealistic battery size) */}
+                  {warnings.length > 0 && (
+                    <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col gap-2">
+                      <h3 className="font-semibold text-sm text-amber-300">
+                        ⚠️ Please double-check your inputs
+                      </h3>
+                      <ul className="flex flex-col gap-1">
+                        {warnings.map((w, i) => (
+                          <li key={i} className="text-sm text-amber-100/90">
+                            {w}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Cost comparison */}
+                  {cost && (
+                    <div className="flex flex-col gap-3">
+                      <h3 className="font-semibold text-sm text-gray-400 uppercase tracking-wider">
+                        Cost vs Petrol
+                      </h3>
+                      <div className="grid grid-cols-2 gap-2 md:gap-3">
+                        <StatsCard
+                          label="EV cost / 100 km"
+                          value={rs(cost.evCostPer100km)}
+                        />
+                        <StatsCard
+                          label="Petrol cost / 100 km"
+                          value={rs(cost.petrolCostPer100km)}
+                        />
+                        <StatsCard
+                          label="EV cost / km"
+                          value={`Rs ${Number(cost.evCostPerKm).toFixed(2)}`}
+                        />
+                        <StatsCard
+                          label={`Full charge (${cost.usableEnergyKwh} kWh)`}
+                          value={rs(cost.fullChargeCost)}
+                        />
+                      </div>
+                      <div
+                        className={`rounded-xl p-4 border ${
+                          evCheaper
+                            ? "bg-green-500/10 border-green-500/30"
+                            : "bg-red-500/10 border-red-500/30"
+                        }`}
+                      >
+                        <p className="text-xs text-gray-400 uppercase tracking-wider">
+                          {evCheaper ? "You save" : "EV costs more"}
+                        </p>
+                        <p
+                          className={`text-xl font-bold ${
+                            evCheaper ? "text-green-300" : "text-red-300"
+                          }`}
+                        >
+                          {rs(Math.abs(cost.monthlySaving))} / month
+                        </p>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {rs(Math.abs(cost.savingPer100km))} per 100 km (
+                          {Math.abs(cost.savingPercent)}%{" "}
+                          {evCheaper ? "cheaper" : "more expensive"}) at{" "}
+                          {cost.monthlyKm} km/month
+                        </p>
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        Prices used: electricity Rs {cost.electricityPrice}/kWh,
+                        petrol Rs {cost.petrolPrice}/L at {cost.petrolKmPerL}{" "}
+                        km/L. Defaults updated {cost.pricesUpdated}.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Assumptions */}
+                  {assumptions && (
+                    <details className="bg-[#091413] border border-white/10 rounded-xl p-4">
+                      <summary className="cursor-pointer text-sm font-semibold text-gray-300 select-none">
+                        How this was calculated
+                      </summary>
+                      <div className="mt-3 flex flex-col gap-2 text-sm text-gray-400">
+                        <p>
+                          Rated range: {assumptions.ratedRange} km. Final range =
+                          rated range × battery % × combined factor{" "}
+                          <span className="text-[#E8EDEC]">
+                            {assumptions.rangeFactor}
+                          </span>
+                          {assumptions.capApplied &&
+                            ` (limited to ${assumptions.maxVsRated}× rated range)`}
+                          .
+                        </p>
+                        <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
+                          <li>Driving: ×{assumptions.factors.drivingCondition}</li>
+                          <li>Style: ×{assumptions.factors.drivingStyle}</li>
+                          <li>Terrain: ×{assumptions.factors.terrain}</li>
+                          <li>
+                            Vehicle (
+                            {assumptions.vehicleType
+                              ? cap(assumptions.vehicleType.replace("_", " "))
+                              : "not set"}
+                            ): ×
+                            {assumptions.factors.vehicleType}
+                          </li>
+                          <li>Temperature: ×{assumptions.factors.temperature}</li>
+                          <li>AC: ×{assumptions.factors.ac}</li>
+                          <li>
+                            Extra weight ({assumptions.extraWeightKg} kg): ×
+                            {assumptions.factors.extraWeight}
+                          </li>
+                          <li>
+                            Charging efficiency: {assumptions.chargingEfficiency * 100}%
+                          </li>
+                        </ul>
+                        {assumptions.vehicleType && (
+                          <p className="text-xs text-gray-500">
+                            Vehicle type comes from your profile. Change it in
+                            Account settings.
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  )}
+
+                  <p className="text-xs text-gray-500">
+                    These are estimates, not guarantees. Real results depend on
+                    your vehicle, road, weather and driving.
+                  </p>
 
                   {/* Level 1 — Basic Insights */}
                   {basicInsights.length > 0 && (

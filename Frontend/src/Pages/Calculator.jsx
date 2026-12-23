@@ -515,7 +515,7 @@ const Calculator = () => {
                       value={EVresult.data.efficiency}
                     />
                     <StatsCard
-                      label="Battery Usage"
+                      label="Battery Level"
                       value={`${EVresult.data.batteryUsage}%`}
                     />
                     <StatsCard
@@ -581,7 +581,7 @@ const Calculator = () => {
                           value={`Rs ${Number(cost.evCostPerKm).toFixed(2)}`}
                         />
                         <StatsCard
-                          label={`Full charge (${cost.usableEnergyKwh} kWh)`}
+                          label="Full battery charge"
                           value={rs(cost.fullChargeCost)}
                         />
                       </div>
@@ -720,18 +720,23 @@ const Calculator = () => {
                   {EVresult && (
                     <AiInsightsPanel
                       calculationData={{
-                        range: EVresult.data.range,
-                        efficiency: EVresult.data.efficiency,
-                        batteryUsage: EVresult.data.batteryUsage,
-                        batteryStress: EVresult.data.batteryStress,
-                        energyConsumption: EVresult.data.energyConsumption,
-                        DrivingCondition,
-                        drivingStyle,
+                        range: result.range,
+                        efficiency: result.efficiency,
+                        batteryLevel: result.batteryUsage,
+                        batteryStress: result.batteryStress,
+                        energyConsumption: result.energyConsumption,
+                        drivingCondition: result.drivingCondition,
+                        drivingStyle: result.drivingStyle,
+                        terrainType: result.TerrainType,
+                        vehicleType: assumptions?.vehicleType,
                         temperature,
-                        terrainType,
                         acUsage,
                         passengers,
                         vehicleLoad,
+                        evCostPer100km: cost?.evCostPer100km,
+                        petrolCostPer100km: cost?.petrolCostPer100km,
+                        savingPercent: cost?.savingPercent,
+                        hasWarnings: warnings.length > 0,
                       }}
                     />
                   )}

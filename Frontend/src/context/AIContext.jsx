@@ -37,6 +37,7 @@ export const AIProvider = ({ children }) => {
   const generateInsights = useCallback(async (calculationData) => {
     setAiLoading(true);
     setAiError(null);
+    setAiInsights([]); // never show tips from a previous calculation
     try {
       const { data } = await API.post("/ai/insights", calculationData);
       setAiInsights(data.aiInsights || []);
@@ -44,7 +45,8 @@ export const AIProvider = ({ children }) => {
       const msg =
         err.response?.status === 429
           ? "Rate limit reached. Try again in a moment."
-          : err.response?.data?.message || "Failed to generate insights.";
+          : err.response?.data?.message ||
+            "AI tips are unavailable right now. Please try again later.";
       setAiError(msg);
     } finally {
       setAiLoading(false);
@@ -68,7 +70,8 @@ export const AIProvider = ({ children }) => {
       const msg =
         err.response?.status === 429
           ? "Rate limit reached. Try again in a moment."
-          : err.response?.data?.message || "Failed to generate summary.";
+          : err.response?.data?.message ||
+            "AI summary is unavailable right now. Please try again later.";
       setAiError(msg);
     } finally {
       setAiLoading(false);
@@ -99,4 +102,3 @@ export const AIProvider = ({ children }) => {
 };
  
 export const useAI = () => useContext(AIContext);
- 

@@ -46,6 +46,10 @@ const UserSchema = mongoose.Schema({
     },
     resetTokenExpiry : {
         type : Date
+    },
+    // Set when the password changes: older login tokens stop working
+    passwordChangedAt : {
+        type : Date
     }
 }, { timestamps : true})
 

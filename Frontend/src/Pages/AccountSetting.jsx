@@ -38,7 +38,12 @@ const AccountSetting = () => {
 
     setPwLoading(true);
     try {
-      await API.put("/user/change-password", { currentPassword, newPassword });
+      const { data } = await API.put("/user/change-password", {
+        currentPassword,
+        newPassword,
+      });
+      // server gives a fresh token; old ones (other devices) no longer work
+      if (data?.token) localStorage.setItem("token", data.token);
       toast.success("Password Updated!");
       setCurrentPassword("");
       setNewPassword("");

@@ -1,26 +1,23 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../Api/api";
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem("token") || null);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (token) {
-      const storedUser = localStorage.getItem("user");
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch {
-          localStorage.removeItem("user");
-        }
-      }
+  // Read the saved session BEFORE the first render, so a page refresh
+  // does not look "logged out" for a moment (that caused a redirect to /login)
+  const [token, setToken] = useState(() => localStorage.getItem("token") || null);
+  const [user, setUser] = useState(() => {
+    if (!localStorage.getItem("token")) return null;
+    try {
+      return JSON.parse(localStorage.getItem("user"));
+    } catch {
+      localStorage.removeItem("user");
+      return null;
     }
-  }, [token]);
+  });
+  const navigate = useNavigate();
 
 // --------- REGISTER ---------
   const register = async (formData) => {
@@ -66,8 +63,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("user", JSON.stringify(data.data));
       return true;
     } catch (error) {
-      throw error
-      return false;
+      throw error;
     }
   };
 
@@ -78,8 +74,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("user", JSON.stringify(data.data));
       return data.data
     } catch (error) {
-      throw error
-      return null;
+      throw error;
     }
   };
 

@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const User = require("../Models/User");
-const jwt = require("jsonwebtoken");
+const { signToken } = require("../Config/token");
 const Calculator = require("../Models/Calculator");
 
 // REGISTER USERS
@@ -54,12 +54,16 @@ exports.loginUser = async (req, res) => {
       return res.status(400).json({ message: "Invalid email or password." });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "30d",
-    });
+    const token = signToken(user._id);
 
     // sanitize user object
-    const { password: _p, resetToken: _t, resetTokenExpiry: _e, ...safeUser } = user._doc;
+    const {
+      password: _p,
+      resetToken: _t,
+      resetTokenExpiry: _e,
+      passwordChangedAt: _c,
+      ...safeUser
+    } = user._doc;
 
     return res.status(200).json({
       message: "Logged!",
@@ -67,7 +71,8 @@ exports.loginUser = async (req, res) => {
       token,
     });
   } catch (err) {
-    return res.status(500).json({ message: `Server Error : ${err.message}` });
+    console.error("Login error:", err.message);
+    return res.status(500).json({ message: "Server Error" });
   }
 };
 

@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const User = require("../Models/User");
 const Calculator = require("../Models/Calculator");
+const { signToken } = require("../Config/token");
 
 // ── Change password (logged in) ──
 exports.changePassword = async (req, res) => {
@@ -35,10 +36,13 @@ exports.changePassword = async (req, res) => {
       return res.status(400).json({ message: "Current Password is incorrect" });
 
     user.password = await bcrypt.hash(newPassword, 10);
+    // every older login token (other devices, stolen tokens) stops working
+    user.passwordChangedAt = new Date();
 
     await user.save();
 
-    res.status(200).json({ message: "Password Updated." });
+    // fresh token so THIS device stays logged in
+    res.status(200).json({ message: "Password Updated.", token: signToken(user._id) });
   } catch (error) {
     console.error("Change Password Error: ", error.message);
     res.status(500).json({ message: "Failed to update password." });

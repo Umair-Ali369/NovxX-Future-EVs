@@ -96,6 +96,7 @@ exports.resetPassword = async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = new Date(); // logs out every old session
     user.resetToken = undefined;
     user.resetTokenExpiry = undefined;
     await user.save();

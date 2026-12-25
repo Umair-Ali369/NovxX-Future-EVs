@@ -1,6 +1,6 @@
 const User = require("../Models/User.js");
 
-const HIDDEN_FIELDS = "-password -resetToken -resetTokenExpiry";
+const HIDDEN_FIELDS = "-password -resetToken -resetTokenExpiry -passwordChangedAt";
 
 // GET PROFILE (the logged-in user only)
 exports.getProfile = async (req, res) => {

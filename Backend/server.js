@@ -54,5 +54,12 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Something went wrong." });
 });
 
+
+// // Some networks refuse the DNS lookup Atlas needs (querySrv ECONNREFUSED).
+// // Set DNS_SERVERS=8.8.8.8,1.1.1.1 in .env to work around it.
+// if (process.env.DNS_SERVERS) {
+//   require("dns").setServers(process.env.DNS_SERVERS.split(",").map((s) => s.trim()));
+// }
+
 const PORT = process.env.PORT || 9000;
 app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));

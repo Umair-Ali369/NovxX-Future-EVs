@@ -20,7 +20,7 @@ const generalLimiter = makeLimiter(
 // LOGIN / REGISTER / PASSWORD RESET - BRUTE-FORCE PROTECTION
 const authLimiter = makeLimiter(
   15,
-  10,
+  30,
   "Too many attempts. Try again in 15 minutes",
 );
 

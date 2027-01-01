@@ -13,8 +13,18 @@ const userRoutes = require("./Routes/userRoutes");
 const resetRoutes = require("./Routes/passwordResetRoutes");
 const accountRoutes = require("./Routes/accountRoutes");
 
-ConnectDB();
+
+ConnectDB().catch(() => {});
 const app = express();
+app.use("/ev/api", async (req, res, next) => {
+  try {
+    await ConnectDB();
+    next();
+  } catch (err) {
+    console.log("DB not ready:", err.message);
+    res.status(503).json({ message: "Database unavailable. Please try again." });
+  }
+});
 
 // ── CORS: only your own frontend can call this API from a browser ──
 const allowedOrigins = [

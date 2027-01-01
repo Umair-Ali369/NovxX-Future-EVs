@@ -27,8 +27,8 @@ exports.forgotPassword = async (req, res) => {
     user.resetTokenExpiry = resetTokenExpiry;
     await user.save();
 
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
-
+    const baseUrl = (process.env.FRONTEND_URL || "https://novxx-future-evs.vercel.app").replace(/\/+$/, "");
+    const resetLink = `${baseUrl}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
     try {
       await sendMail({
         to: email,

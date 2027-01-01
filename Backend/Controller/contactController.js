@@ -1,12 +1,9 @@
 const Feedback = require("../Models/FeedBack");
-const { Resend } = require("resend");
+const sendMail = require("../Config/mailer");
 
 const TYPES = ["feedback", "bug", "question", "other"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const isStr = (v) => typeof v === "string";
-
-// Sender address. Until your domain is verified in Resend, keep the default.
-const FROM = process.env.EMAIL_FROM || "NovxX <onboarding@resend.dev>";
 
 const esc = (s) =>
   String(s).replace(
@@ -59,20 +56,18 @@ exports.submitContact = async (req, res) => {
     });
 
     // Optional: email yourself a copy. The message is saved in the DB either way.
-    if (process.env.RESEND_API_KEY && process.env.CONTACT_RECEIVER_EMAIL) {
+    if (
+      process.env.GMAIL_USER &&
+      process.env.GMAIL_APP_PASSWORD &&
+      process.env.CONTACT_RECEIVER_EMAIL
+    ) {
       try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
-        // Resend does NOT throw on API errors — it returns { data, error }
-        const { error } = await resend.emails.send({
-          from: FROM,
+        await sendMail({
           to: process.env.CONTACT_RECEIVER_EMAIL,
           replyTo: cleanEmail,
           subject: `[NovxX ${cleanType}] from ${cleanName}`,
           html: `<p><b>${esc(cleanName)}</b> (${esc(cleanEmail)}) — ${esc(cleanType)}</p><p>${esc(cleanMessage).replace(/\n/g, "<br/>")}</p>`,
         });
-        if (error) {
-          console.error("Contact email failed (message still saved):", error);
-        }
       } catch (mailError) {
         console.error(
           "Contact email failed (message still saved):",

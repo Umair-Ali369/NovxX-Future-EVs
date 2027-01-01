@@ -19,6 +19,7 @@ const app = express();
 // ── CORS: only your own frontend can call this API from a browser ──
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://novxx-future-evs.vercel.app",
   process.env.FRONTEND_URL && process.env.FRONTEND_URL.replace(/\/$/, ""),
 ].filter(Boolean);
 
@@ -27,6 +28,7 @@ app.use(
     origin: (origin, callback) => {
       // no origin = Postman / server-to-server / health checks
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      console.warn("CORS blocked origin:", origin);
       callback(null, false);
     },
   }),

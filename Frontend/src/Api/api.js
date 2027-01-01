@@ -3,7 +3,11 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:9000/ev/api",
+  baseURL:
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? "https://novxx-api.vercel.app/ev/api"
+    : "http://localhost:9000/ev/api"),
 });
 
 API.interceptors.request.use(

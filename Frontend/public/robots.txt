@@ -6,4 +6,4 @@ Disallow: /vehicle-setup
 Disallow: /account
 Disallow: /reset-password
 
-Sitemap: https://novxx.vercel.app/sitemap.xml
+Sitemap: https://novxx-future-evs.vercel.app/sitemap.xml

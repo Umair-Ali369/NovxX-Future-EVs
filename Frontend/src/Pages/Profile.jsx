@@ -8,7 +8,7 @@ const VEHICLE_TYPES = [
     value: "compact_ev",
     label: "Compact EV",
     icon: "⚡",
-    desc: "Small & efficinet. Best range per kWh",
+    desc: "Small & efficient. Best range per kWh",
   },
   {
     value: "sedan",
@@ -94,7 +94,7 @@ const Profile = () => {
           <p className={typography.eyeBrow}> Account </p>
           <h1 className={`${typography.h3} text-center`}>Your Profile</h1>
           <p className={typography.body}>
-            Manage your vehicle performance - these personalize your calculaor
+            Manage your vehicle performance - these personalize your calculator
             results
           </p>
         </div>

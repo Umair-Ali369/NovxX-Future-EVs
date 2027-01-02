@@ -165,24 +165,27 @@ const Story = () => {
 
           {/* Timeline */}
           <div>
-            {[
-              { year: "Late 2024", label: "Satrted Lerning Web Developement" },
+          {[
+              { year: "Late 2024", label: "Started learning web development" },
               { year: "Early 2025", label: "Learning and building projects" },
-              { year: "Mid 2025", label: "Building Full-stack projects" },
+              { year: "Mid 2025", label: "Building full-stack projects" },
               {
                 year: "Late 2025",
-                label:
-                  "Planned the NovxX - EV Intelligence Platform and Vision",
+                label: "Planned NovxX, the EV intelligence platform, and its vision",
               },
               {
                 year: "Early 2026",
                 label:
-                  "Started Building NovxX , AI Insight Enigne + Dashboard. And also Planned the NovxLing (multilingual Platoform vision) and start building.",
+                  "Started building NovxX: AI insights engine and dashboard. Also planned NovxLing, a multilingual AI platform, and started building it.",
               },
               {
-                year: "Mid 2026 →",
+                year: "Mid 2026",
+                label: "NovxLing in progress. NovxX growing toward Version 1.",
+              },
+              {
+                year: "Dec 2026 →",
                 label:
-                  "NovxLing in progress , NovxX expanding (soon completed version 1 and ready for live deployment)",
+                  "NovxX Version 1 is live in beta. Collecting feedback from the first users.",
                 active: true,
               },
             ].map((item) => (

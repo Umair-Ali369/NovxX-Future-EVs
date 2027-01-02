@@ -75,11 +75,11 @@ const PILLARS = [
 ];
 
 const TIMELINE = [
-  { year: "2025", label: "NovxX Platform Plane — EV intelligence software", done: true },
-  { year: "2026", label: "Updation of AI Insight Engine + Dashboard V2 shipped", done: true },
-  { year: "2026 →", label: "NovxX - Completing Version 1 and deployed. NovxLing — multilingual AI platform", done: false, active: true },
-  { year: "2027", label: "NovxX Platform expansion and Vehicle Building Plans — more markets", done: false },
-  { year: "2028+", label: "NovxX Vehicles — hardware phase begins", done: false },
+  { year: "2025", label: "NovxX planned: EV intelligence software", done: true },
+  { year: "2026", label: "AI Insights engine and Dashboard shipped", done: true },
+  { year: "2026 →", label: "NovxX Version 1 live in beta. NovxLing, a multilingual AI platform, in progress", done: false, active: true },
+  { year: "2027", label: "NovxX platform expansion and vehicle-building plans, more markets", done: false },
+  { year: "2028+", label: "NovxX Vehicles: hardware phase begins", done: false },
 ];
 
 const Ecosystem = () => {
